@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>try{var t=localStorage.getItem('theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(t==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+    <title>Mingəçevir GIS & ML | Məktəblərin Məkan Analizi (№7, №16, №18, №11)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet ehtiyat xəritə kitabxanası (yalnız Google Maps API açarı bloklanarsa işə düşür) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            scroll-behavior: smooth;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        #googleMap, #fallbackMap {
+            height: 490px;
+            width: 100%;
+            border-radius: 1rem;
+            z-index: 10;
+        }
+        .card-surface {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+        }
+        .gradient-title {
+            background: linear-gradient(135deg, #0284c7 0%, #4f46e5 55%, #e11d48 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .custom-leaflet-pin {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            font-weight: 800;
+            font-size: 13px;
+            color: #ffffff;
+            box-shadow: 0 0 0 3px #ffffff, 0 6px 14px rgba(15, 23, 42, 0.35);
+        }
+html.dark{color-scheme:dark}
+html.dark body{background-color:#0a100f;color:#e2e8f0}
+html.dark .card-surface{background:#111a18;border-color:#243230;box-shadow:0 4px 20px -2px rgba(0,0,0,.5)}
+html.dark .bg-white{background-color:#111a18}
+html.dark .bg-white\/90{background-color:rgba(10,16,15,.9)}
+html.dark .bg-slate-50,html.dark .bg-slate-50\/70{background-color:#0f1715}
+html.dark .bg-slate-100,html.dark .bg-slate-100\/80{background-color:#18241f}
+html.dark .bg-slate-200{background-color:#2a3a37}
+html.dark .hover\:bg-slate-100:hover{background-color:#1d2b28}
+html.dark .hover\:bg-sky-50\/70:hover{background-color:rgba(14,165,233,.14)}
+html.dark .bg-emerald-50,html.dark .bg-emerald-50\/80,html.dark .bg-emerald-50\/70{background-color:rgba(16,185,129,.1)}
+html.dark .bg-emerald-100{background-color:rgba(16,185,129,.2)}
+html.dark .bg-amber-50,html.dark .bg-amber-50\/80,html.dark .bg-amber-50\/70{background-color:rgba(245,158,11,.1)}
+html.dark .bg-amber-100{background-color:rgba(245,158,11,.2)}
+html.dark .bg-sky-50,html.dark .bg-sky-50\/80,html.dark .bg-sky-50\/70{background-color:rgba(14,165,233,.1)}
+html.dark .bg-sky-100{background-color:rgba(14,165,233,.2)}
+html.dark .bg-indigo-50,html.dark .bg-indigo-50\/80,html.dark .bg-indigo-50\/70{background-color:rgba(99,102,241,.1)}
+html.dark .bg-indigo-100{background-color:rgba(99,102,241,.2)}
+html.dark .bg-rose-100{background-color:rgba(244,63,94,.2)}
+html.dark .bg-purple-100{background-color:rgba(168,85,247,.2)}
+html.dark .text-slate-900,html.dark .text-slate-800{color:#f1f5f9}
+html.dark .text-slate-700{color:#cbd5e1}
+html.dark .text-slate-600{color:#aab6c5}
+html.dark .text-slate-500{color:#94a3b8}
+html.dark .text-emerald-700,html.dark .text-emerald-800,html.dark .text-emerald-900,html.dark .text-emerald-950{color:#6ee7b7}
+html.dark .text-emerald-600{color:#34d399}
+html.dark .text-sky-700,html.dark .text-sky-800,html.dark .text-sky-900,html.dark .text-sky-950{color:#7dd3fc}
+html.dark .text-sky-600{color:#38bdf8}
+html.dark .text-amber-700,html.dark .text-amber-800,html.dark .text-amber-900,html.dark .text-amber-950{color:#fcd34d}
+html.dark .text-amber-600{color:#fbbf24}
+html.dark .text-rose-800,html.dark .text-rose-900{color:#fda4af}
+html.dark .text-rose-600{color:#fb7185}
+html.dark .text-purple-700,html.dark .text-purple-900{color:#d8b4fe}
+html.dark .text-purple-600{color:#c084fc}
+html.dark .text-indigo-700,html.dark .text-indigo-950{color:#a5b4fc}
+html.dark .text-indigo-600{color:#a5b4fc}
+html.dark .border-slate-200{border-color:#243230}
+html.dark .border-slate-100{border-color:#1d2927}
+html.dark .border-slate-300{border-color:#2e3d3a}
+html.dark .border-sky-200{border-color:rgba(14,165,233,.35)}
+html.dark .border-amber-200{border-color:rgba(245,158,11,.35)}
+html.dark .border-emerald-200,html.dark .border-emerald-300{border-color:rgba(16,185,129,.4)}
+html.dark .border-indigo-200{border-color:rgba(99,102,241,.4)}
+html.dark .divide-slate-200>:not([hidden])~:not([hidden]){border-color:#243230}
+html.dark select option{background:#111a18;color:#e2e8f0}
+html.dark code.bg-slate-100{background:#18241f}
+html.dark svg g[stroke="#e2e8f0"]{stroke:#243230}
+html.dark svg text[fill="#0f172a"]{fill:#e2e8f0}
+html.dark svg text[fill="#b45309"]{fill:#fbbf24}
+html.dark svg text[fill="#059669"]{fill:#34d399}
+html.dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}
+    </style>
+</head>
+<body class="antialiased selection:bg-sky-600 selection:text-white">
+
+    <!-- YUXARI NAVİQASİYA PANELİ -->
+    <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-indigo-600 flex items-center justify-center shadow-md shadow-sky-600/20">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900">Mingəçevir <span class="text-sky-600">GIS & ML</span></span>
+                    <span class="hidden md:inline-block text-xs text-slate-500 ml-2 border-l border-slate-300 pl-2">Məktəblərin Məkan Analizi</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+            <nav class="hidden md:flex items-center space-x-6 text-sm font-semibold text-slate-600">
+                <a href="#map-section" class="hover:text-sky-600 transition">Google Xəritə</a>
+                <a href="#math-section" class="hover:text-sky-600 transition">Riyazi İzah</a>
+                <a href="#matrices-section" class="hover:text-sky-600 transition">4×4 Matrislər</a>
+                <a href="#ml-section" class="hover:text-sky-600 transition">ML Proqnoz</a>
+                <a href="#python-section" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-sky-400 font-mono text-xs transition flex items-center gap-1.5">
+                    <span>&lt;/&gt; Python Kodu</span>
+                </a>
+            </nav>
+
+            <a href="#python-section" class="md:hidden px-3 py-1.5 rounded-lg bg-slate-900 text-sky-400 font-mono text-xs">
+                Python
+            </a>
+            <button id="themeToggle" type="button" onclick="toggleTheme()" class="w-10 h-10 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 flex items-center justify-center transition" aria-label="Mövzunu dəyiş" title="Qaranlıq / İşıqlı mövzu"></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+
+        <!-- 1. BAŞLIQ VƏ ƏSAS NƏTİCƏ KARTLARI (BİR BAXIŞDA HƏR ŞEY AYDINDIR) -->
+        <section class="space-y-6">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-xs font-semibold mb-3">
+                        <span class="w-2 h-2 rounded-full bg-sky-600 animate-ping"></span>
+                        Google Maps API • Scikit-Learn • Məkan Proqnozlaşdırması
+                    </div>
+                    <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900">
+                        Mingəçevir Məktəblərinin <span class="gradient-title">Məkan Analizi</span>
+                    </h1>
+                    <p class="mt-3 text-slate-600 max-w-3xl text-sm sm:text-base leading-relaxed">
+                        Şəhərin <strong>2 kənar məktəbi (№7, №16)</strong> və <strong>2 yaxın məktəbi (№18, №11)</strong> üzrə <strong>Evklid</strong> və <strong>Manhetten</strong> məsafələrinin, <strong>Kosinus oxşarlığının</strong> vizual izahı və süni intellekt (ML) əsaslı sıxlıq proqnozu.
+                    </p>
+                </div>
+            </div>
+
+            <!-- 4 Əsas Nəticə Kartı (Dərhal cavabları göstərir) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Kart 1: Ən yaxın -->
+                <div onclick="selectPresetPair(2, 3)" class="cursor-pointer card-surface rounded-2xl p-5 border-l-4 border-l-emerald-500 hover:shadow-lg hover:-translate-y-0.5 transition group">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">⚡ Ən yaxın məktəblər</span>
+                        <span class="text-xs text-slate-400 group-hover:text-emerald-600 font-medium">Xəritədə bax ↗</span>
+                    </div>
+                    <div class="mt-2 text-xl font-extrabold text-slate-900">Məktəb №18 ↔ №11</div>
+                    <div class="mt-1 flex items-baseline gap-2">
+                        <span class="text-2xl font-mono font-extrabold text-emerald-600">84.3 m</span>
+                        <span class="text-xs text-slate-500">(Evklid = Manhetten)</span>
+                    </div>
+                    <p class="mt-2 text-xs text-slate-500 leading-relaxed">Hər iki məktəb eyni küçədə (Yaşar Muradov küç. 54 və 62) yerləşir.</p>
+                </div>
+
+                <!-- Kart 2: Ən uzaq -->
+                <div onclick="selectPresetPair(1, 2)" class="cursor-pointer card-surface rounded-2xl p-5 border-l-4 border-l-rose-500 hover:shadow-lg hover:-translate-y-0.5 transition group">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-rose-600">📏 Ən uzaq məktəblər</span>
+                        <span class="text-xs text-slate-400 group-hover:text-rose-600 font-medium">Xəritədə bax ↗</span>
+                    </div>
+                    <div class="mt-2 text-xl font-extrabold text-slate-900">Məktəb №16 ↔ №18</div>
+                    <div class="mt-1 flex items-baseline gap-2">
+                        <span class="text-2xl font-mono font-extrabold text-rose-600">2,421.3 m</span>
+                        <span class="text-xs text-slate-500">hava xətti (Evklid)</span>
+                    </div>
+                    <p class="mt-2 text-xs text-slate-500 leading-relaxed">Küçə/kvartal üzrə (Manhetten): <strong class="text-amber-600">2,766.9 m</strong> (Şərq ↔ Qərb).</p>
+                </div>
+
+                <!-- Kart 3: Maksimum Kosinus -->
+                <div onclick="selectPresetPair(2, 3)" class="cursor-pointer card-surface rounded-2xl p-5 border-l-4 border-l-sky-500 hover:shadow-lg hover:-translate-y-0.5 transition group">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-sky-600">🧭 Ən yüksək Kosinus</span>
+                        <span class="text-xs text-slate-400 group-hover:text-sky-600 font-medium">Vektorlara bax ↗</span>
+                    </div>
+                    <div class="mt-2 text-xl font-extrabold text-slate-900">№18 & №11 (və №7 & №16)</div>
+                    <div class="mt-1 flex items-baseline gap-2">
+                        <span class="text-2xl font-mono font-extrabold text-sky-600">+1.0000</span>
+                        <span class="text-xs text-slate-500">(bucaq θ ≈ 0°)</span>
+                    </div>
+                    <p class="mt-2 text-xs text-slate-500 leading-relaxed">Şəhər mərkəzinə nəzərən eyni istiqamət sektorunda (Qərb və ya Şərq) yerləşirlər.</p>
+                </div>
+
+                <!-- Kart 4: Minimum Kosinus -->
+                <div onclick="selectPresetPair(1, 3)" class="cursor-pointer card-surface rounded-2xl p-5 border-l-4 border-l-purple-500 hover:shadow-lg hover:-translate-y-0.5 transition group">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-purple-600">🔄 Ən aşağı Kosinus</span>
+                        <span class="text-xs text-slate-400 group-hover:text-purple-600 font-medium">Vektorlara bax ↗</span>
+                    </div>
+                    <div class="mt-2 text-xl font-extrabold text-slate-900">Məktəb №16 ↔ №11</div>
+                    <div class="mt-1 flex items-baseline gap-2">
+                        <span class="text-2xl font-mono font-extrabold text-purple-600">-0.9849</span>
+                        <span class="text-xs text-slate-500">(bucaq θ ≈ 170°)</span>
+                    </div>
+                    <p class="mt-2 text-xs text-slate-500 leading-relaxed">Mərkəzdən tam əks tərəflərdə (Cənub-Şərq və Şimal-Qərb) yerləşirlər.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. GOOGLE MAPS İNTERAKTİV XƏRİTƏ VƏ CANLI HESABLAMA PANELİ -->
+        <section id="map-section" class="space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+                        <span>🗺️ Google Xəritə Üzrə Yerləşmə və Marşrutlar</span>
+                        <span id="mapEngineBadge" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">Google Maps API Aktivdir</span>
+                    </h2>
+                    <p class="text-sm text-slate-600 mt-1">İstənilən iki məktəbi seçin və ya xəritədəki işarəyə klikləyin — yaşıl düz xətt <strong>Evklid</strong>, narıncı qırıq xətt isə <strong>Manhetten</strong> yolunu göstərir.</p>
+                </div>
+
+                <!-- Sürətli seçim düymələri -->
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="selectPresetPair(2, 3)" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition">
+                        ⚡ Ən yaxın (№18 ↔ №11)
+                    </button>
+                    <button onclick="selectPresetPair(1, 2)" class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 shadow-sm transition">
+                        📏 Ən uzaq (№16 ↔ №18)
+                    </button>
+                    <button onclick="selectPresetPair(0, 1)" class="px-3 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition">
+                        🏘️ Kənar cütlük (№7 ↔ №16)
+                    </button>
+                    <button onclick="selectPresetPair(0, 2)" class="px-3 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition">
+                        🔀 №7 ↔ №18
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Sol tərəf: Google Maps (7 sütun) -->
+                <div class="lg:col-span-7 card-surface rounded-2xl p-3 flex flex-col justify-between">
+                    <div class="relative">
+                        <div id="googleMap"></div>
+                        <div id="fallbackMap" class="hidden"></div>
+                    </div>
+
+                    <!-- Xəritə altındakı izahlı göstəricilər (Legend) -->
+                    <div class="mt-3 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 px-2 text-xs text-slate-600">
+                        <div class="flex flex-wrap items-center gap-4 font-medium">
+                            <span class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded-full bg-rose-600 inline-block"></span> Kənar məktəblər (№7, №16)
+                            </span>
+                            <span class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded-full bg-sky-600 inline-block"></span> Yaxın məktəblər (№18, №11)
+                            </span>
+                            <span class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded-full bg-purple-600 inline-block"></span> Həndəsi mərkəz (0,0)
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-4 font-mono font-semibold">
+                            <span class="flex items-center gap-1.5 text-emerald-600">
+                                <span class="w-5 h-1 bg-emerald-500 rounded inline-block"></span> Evklid
+                            </span>
+                            <span class="flex items-center gap-1.5 text-amber-600">
+                                <span class="w-5 h-0.5 border-b-2 border-dashed border-amber-500 inline-block"></span> Manhetten
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sağ tərəf: Addım-addım canlı riyazi hesablama paneli (5 sütun) -->
+                <div class="lg:col-span-5 card-surface rounded-2xl p-6 flex flex-col justify-between space-y-5">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-sky-600">Seçilmiş Məktəb Cütlüyü</span>
+                            <span class="text-xs text-slate-400">Canlı hesablama</span>
+                        </div>
+
+                        <!-- Məktəb A və B seçim qutuları -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">1-ci Məktəb (Nöqtə A)</label>
+                                <select id="schoolASelect" onchange="updatePairFromSelects()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                                    <option value="0">Məktəb №7 (Kənar)</option>
+                                    <option value="1" selected>Məktəb №16 (Kənar)</option>
+                                    <option value="2">Məktəb №18 (Yaxın)</option>
+                                    <option value="3">Məktəb №11 (Yaxın)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">2-ci Məktəb (Nöqtə B)</label>
+                                <select id="schoolBSelect" onchange="updatePairFromSelects()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                                    <option value="0">Məktəb №7 (Kənar)</option>
+                                    <option value="1">Məktəb №16 (Kənar)</option>
+                                    <option value="2" selected>Məktəb №18 (Yaxın)</option>
+                                    <option value="3">Məktəb №11 (Yaxın)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Koordinat və ΔLat / ΔLon fərqləri -->
+                        <div id="pairCoordsBox" class="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono space-y-1.5 text-slate-700">
+                            <!-- JS ilə doldurulur -->
+                        </div>
+                    </div>
+
+                    <!-- 3 Əsas Metrika Kartı -->
+                    <div class="space-y-3">
+                        <!-- Evklid -->
+                        <div class="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-bold text-emerald-800">1. Evklid Məsafəsi (Birbaşa hava xətti)</span>
+                                <span id="resEuclidDeg" class="text-xs font-mono text-emerald-700">0.028575°</span>
+                            </div>
+                            <div class="mt-1 flex items-baseline justify-between">
+                                <span id="resEuclidMeters" class="text-2xl font-extrabold font-mono text-emerald-950">2,421.3 m</span>
+                                <span class="text-xs font-mono text-emerald-700">√(Δx² + Δy²)</span>
+                            </div>
+                        </div>
+
+                        <!-- Manhetten -->
+                        <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-bold text-amber-800">2. Manhetten Məsafəsi (Şəhər kvartalları üzrə)</span>
+                                <span id="resManhatDeg" class="text-xs font-mono text-amber-700">0.031750°</span>
+                            </div>
+                            <div class="mt-1 flex items-baseline justify-between">
+                                <span id="resManhatMeters" class="text-2xl font-extrabold font-mono text-amber-950">2,766.9 m</span>
+                                <span class="text-xs font-mono text-amber-700">|Δx| + |Δy|</span>
+                            </div>
+                        </div>
+
+                        <!-- Kosinus Oxşarlığı -->
+                        <div class="p-3.5 rounded-xl bg-sky-50/80 border border-sky-200">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-bold text-sky-800">3. Kosinus Oxşarlığı (Cosine Similarity)</span>
+                                <span id="resCosRaw" class="text-xs font-mono text-sky-700">xam: 0.999999</span>
+                            </div>
+                            <div class="mt-1 flex items-baseline justify-between">
+                                <span id="resCosCentered" class="text-2xl font-extrabold font-mono text-sky-950">-0.9840</span>
+                                <span id="resCosAngle" class="text-xs font-semibold text-sky-700">Mərkəzdən bucaq: 169.7°</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sadə dildə izah qutusu -->
+                    <div id="plainExplanationBox" class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs text-indigo-950 leading-relaxed">
+                        <!-- JS ilə doldurulur -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. RİYAZİ MƏNTİQİN VİZUAL İZAHI (EVKLİD VS MANHETTEN VƏ VEKTOR QRAFİKİ) -->
+        <section id="math-section" class="space-y-6">
+            <div>
+                <h2 class="text-2xl font-extrabold text-slate-900">📐 Necə İşləyir? Məsafə və Oxşarlıq Metrikalarının Vizual İzahı</h2>
+                <p class="text-sm text-slate-600 mt-1">Hər bir düsturun arxasındakı həndəsi mənanı sadə sxemlərlə izləyin.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Sol Kart: Evklid vs Manhetten SVG izahı (5 sütun) -->
+                <div class="lg:col-span-5 card-surface rounded-2xl p-6 flex flex-col justify-between">
+                    <div>
+                        <span class="px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 text-xs font-bold">Məsafə Həndəsəsi</span>
+                        <h3 class="text-lg font-extrabold text-slate-900 mt-3">Evklid və Manhetten fərqi nədir?</h3>
+                        <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                            <strong class="text-emerald-700">Evklid məsafəsi (L2):</strong> İki məktəb arasındakı ən qısa birbaşa hava yoludur (düzbucaqlı üçbucağın hipotenuzu).<br><br>
+                            <strong class="text-amber-700">Manhetten məsafəsi (L1):</strong> Binaların arasından keçən küçə şəbəkəsi üzrə gedilən yoldur (əvvəl şimal-cənub, sonra şərq-qərb istiqamətində).<br><br>
+                            <em>Qeyd:</em> <strong>№18 və №11</strong> eyni enlikdə (<code class="bg-slate-100 px-1 rounded">40.773688°N</code>) yerləşdiyi üçün hər iki məsafə eynidir: <strong>84.3 m</strong>.
+                        </p>
+                    </div>
+
+                    <!-- Aydın SVG Diaqram -->
+                    <div class="mt-5 bg-slate-50 rounded-xl p-4 border border-slate-200">
+                        <svg viewBox="0 0 300 155" class="w-full h-auto">
+                            <!-- Şəhər kvartalları toru -->
+                            <g stroke="#e2e8f0" stroke-width="1.2">
+                                <line x1="20" y1="30" x2="280" y2="30"/>
+                                <line x1="20" y1="60" x2="280" y2="60"/>
+                                <line x1="20" y1="90" x2="280" y2="90"/>
+                                <line x1="20" y1="120" x2="280" y2="120"/>
+                                <line x1="50" y1="15" x2="50" y2="140"/>
+                                <line x1="115" y1="15" x2="115" y2="140"/>
+                                <line x1="180" y1="15" x2="180" y2="140"/>
+                                <line x1="245" y1="15" x2="245" y2="140"/>
+                            </g>
+                            <!-- Manhetten yolu (L-marşrut) -->
+                            <polyline points="50,30 50,120 245,120" fill="none" stroke="#d97706" stroke-width="3.5" stroke-dasharray="6,4"/>
+                            <!-- Evklid yolu (Düz xətt) -->
+                            <line x1="50" y1="30" x2="245" y2="120" stroke="#059669" stroke-width="3.5"/>
+                            <!-- Məktəb nöqtələri -->
+                            <circle cx="50" cy="30" r="6.5" fill="#0284c7" stroke="#ffffff" stroke-width="2"/>
+                            <text x="62" y="26" fill="#0f172a" font-size="11" font-weight="800">Məktəb №18</text>
+                            <circle cx="245" cy="120" r="6.5" fill="#e11d48" stroke="#ffffff" stroke-width="2"/>
+                            <text x="175" y="138" fill="#0f172a" font-size="11" font-weight="800">Məktəb №16</text>
+                            <!-- Etiketlər -->
+                            <text x="125" y="64" fill="#059669" font-size="10.5" font-weight="800" transform="rotate(24.5 125 64)">Evklid: 2,421.3 m</text>
+                            <text x="80" y="113" fill="#b45309" font-size="10.5" font-weight="800">Manhetten (|Δx|+|Δy|): 2,766.9 m</text>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Sağ Kart: Kosinus Oxşarlığı Vektor Fəzası (7 sütun) -->
+                <div class="lg:col-span-7 card-surface rounded-2xl p-6 flex flex-col justify-between">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <span class="px-2.5 py-1 rounded-md bg-sky-100 text-sky-800 text-xs font-bold">Vektor Cəbri (Cosine Similarity)</span>
+                            <h3 class="text-lg font-extrabold text-slate-900 mt-2">Şəhər mərkəzinə (0,0) nəzərən istiqamət vektorları</h3>
+                        </div>
+                        <div class="text-xs font-mono font-bold bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 text-slate-800">
+                            cos(θ) = (A · B) / (‖A‖ · ‖B‖)
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center mt-4">
+                        <!-- İnteraktiv Canvas -->
+                        <div class="md:col-span-7 bg-slate-50 rounded-xl p-2 border border-slate-200 flex justify-center">
+                            <canvas id="vectorCanvas" width="420" height="275" class="max-w-full h-auto"></canvas>
+                        </div>
+
+                        <!-- İzah bloku -->
+                        <div class="md:col-span-5 space-y-3 text-xs text-slate-600 leading-relaxed">
+                            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
+                                <div class="font-bold mb-1">⚠️ Niyə koordinatları mərkəzləşdiririk?</div>
+                                Xam <code class="font-mono font-bold">[Lat, Lon]</code> koordinatları Ekvator və Qrinviçdən (0°, 0°) hesablandığı üçün bütün Mingəçevir məktəbləri eyni dar şüa üzərində düşür və <code class="font-mono font-bold">cos(θ) ≈ 0.999999</code> alınır.
+                            </div>
+                            <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-950">
+                                <div class="font-bold mb-1">✅ Mərkəzləşdirilmiş vektorlar:</div>
+                                <ul class="space-y-1.5 list-disc list-inside">
+                                    <li><strong>№18 və №11</strong> eyni qərb istiqamətinə yönəlib → bucaq 0°, oxşarlıq <strong>+1.0000</strong>.</li>
+                                    <li><strong>№7 və №16</strong> şərq sektorundadır → oxşarlıq <strong>+0.9355</strong>.</li>
+                                    <li><strong>№16 və №11</strong> əks tərəflərə baxır → oxşarlıq <strong>-0.9849</strong>.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. 4x4 İSTİLİK XƏRİTƏLƏRİ (HEATMAPS) VƏ BÜTÜN 6 CÜTLÜYÜN CƏDVƏLİ -->
+        <section id="matrices-section" class="space-y-6">
+            <div>
+                <h2 class="text-2xl font-extrabold text-slate-900">📊 Məsafə və Oxşarlıq Matrisləri (4×4 Heatmaps)</h2>
+                <p class="text-sm text-slate-600 mt-1">Matrisdəki istənilən xanaya və ya cədvəl sətrinə klikləyərək həmin iki məktəbi xəritədə dərhal görə bilərsiniz.</p>
+            </div>
+
+            <!-- 3 ədəd 4x4 Matris -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6" id="heatmapsContainer">
+                <!-- JS ilə yaradılır -->
+            </div>
+
+            <!-- Bütün 6 unikal cütlüyün müqayisə cədvəli -->
+            <div class="card-surface rounded-2xl overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-extrabold text-slate-900 text-base">Bütün 6 Məktəb Cütlüyünün Müqayisə Cədvəli</h3>
+                    <span class="text-xs font-medium text-slate-500">Xəritədə göstərmək üçün sətirə klikləyin</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100/80 text-xs uppercase font-bold text-slate-600 border-b border-slate-200">
+                                <th class="py-3.5 px-4">Məktəb Cütlüyü</th>
+                                <th class="py-3.5 px-4">Kateqoriya</th>
+                                <th class="py-3.5 px-4">Evklid (m)</th>
+                                <th class="py-3.5 px-4">Manhetten (m)</th>
+                                <th class="py-3.5 px-4">Fərq (Δ)</th>
+                                <th class="py-3.5 px-4">Kosinus (Mərkəz)</th>
+                                <th class="py-3.5 px-4">Kosinus (Xam)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pairsTableBody" class="divide-y divide-slate-200 text-sm">
+                            <!-- JS ilə doldurulur -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. ML PROQNOZLAŞDIRMA ÜÇÜN NƏLƏR LAZIMDIR VƏ İNTERAKTİV SİMULYATOR -->
+        <section id="ml-section" class="space-y-6">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold mb-2">
+                    Süni İntellekt və Məkan Proqnozlaşdırması (Machine Learning)
+                </div>
+                <h2 class="text-2xl font-extrabold text-slate-900">🤖 Proqnozlaşdırma üçün nələr lazımdır və Şagird Sıxlığı Simulyatoru</h2>
+                <p class="text-sm text-slate-600 mt-1">Təkcə koordinatlar məsafəni ölçür; lakin gələcək şagird axınını, sinif sıxlığını və ya yeni məktəb tikintisini proqnozlaşdırmaq üçün <code class="font-mono text-indigo-600 font-semibold">scikit-learn</code> modelinə 4 qrup məlumat (Features) daxil edilməlidir:</p>
+            </div>
+
+            <!-- 4 ML Feature Bloku -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="card-surface rounded-2xl p-5">
+                    <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 font-extrabold flex items-center justify-center text-sm mb-3">1</div>
+                    <h4 class="font-bold text-slate-900 text-sm">Məkan əlamətləri (GIS)</h4>
+                    <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                        Evklid/Manhetten məsafə matrisləri (№18 və №11 arası 84.3 m), şəhər mərkəzinə, Kür çayına və marşrut dayanacaqlarına yaxınlıq.
+                    </p>
+                </div>
+                <div class="card-surface rounded-2xl p-5">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 font-extrabold flex items-center justify-center text-sm mb-3">2</div>
+                    <h4 class="font-bold text-slate-900 text-sm">Demoqrafiya və əhali</h4>
+                    <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                        Yaşar Muradov və Aydın Məmmədov küçələri ətrafında 500m–1km radiusda yaşayan məktəbyaşlı uşaqların sayı və yeni yaşayış binaları.
+                    </p>
+                </div>
+                <div class="card-surface rounded-2xl p-5">
+                    <div class="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 font-extrabold flex items-center justify-center text-sm mb-3">3</div>
+                    <h4 class="font-bold text-slate-900 text-sm">Məktəb infrastrukturu</h4>
+                    <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                        Məktəbin layihə tutumu, növbəlilik sayı (1 və ya 2 növbə), müəllim-şagird nisbəti və tədris bölmələri.
+                    </p>
+                </div>
+                <div class="card-surface rounded-2xl p-5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 font-extrabold flex items-center justify-center text-sm mb-3">4</div>
+                    <h4 class="font-bold text-slate-900 text-sm">ML Alqoritmləri</h4>
+                    <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                        <code class="font-mono text-emerald-700 font-semibold">KNeighborsRegressor</code> (Manhetten metrikası ilə) və ya <code class="font-mono text-emerald-700 font-semibold">RandomForestRegressor</code> ilə tələbat proqnozu.
+                    </p>
+                </div>
+            </div>
+
+            <!-- İnteraktiv Simulyator -->
+            <div class="card-surface rounded-2xl p-6 border-t-4 border-t-indigo-600">
+                <div class="flex flex-col lg:flex-row gap-8">
+                    <!-- Sol: Parametr sürgücüləri -->
+                    <div class="lg:w-5/12 space-y-5">
+                        <div>
+                            <h3 class="text-lg font-extrabold text-slate-900">🎛️ İnteraktiv ML Proqnoz Simulyatoru</h3>
+                            <p class="text-xs text-slate-600 mt-1">Şəhər mühiti göstəricilərini dəyişərək kənar (№7, №16) və yaxın (№18, №11) məktəblər arasında şagird yükünün necə paylandığını yoxlayın.</p>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1.5">
+                                <span class="text-slate-700">Mərkəzi yaşayış sıxlığı (Yaşar Muradov küç.)</span>
+                                <span id="valDensityCenter" class="font-mono font-bold text-sky-600">85%</span>
+                            </div>
+                            <input type="range" id="sliderDensityCenter" min="30" max="100" value="85" oninput="updateMLSimulation()" class="w-full accent-sky-600 cursor-pointer">
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1.5">
+                                <span class="text-slate-700">Kənar massivlərdə yeni tikililər (A. Məmmədov / D. Əliyeva)</span>
+                                <span id="valDensityEdge" class="font-mono font-bold text-rose-600">45%</span>
+                            </div>
+                            <input type="range" id="sliderDensityEdge" min="20" max="100" value="45" oninput="updateMLSimulation()" class="w-full accent-rose-600 cursor-pointer">
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1.5">
+                                <span class="text-slate-700">İctimai nəqliyyat əlçatanlığı (məsafə təsirinin azalması)</span>
+                                <span id="valTransport" class="font-mono font-bold text-emerald-600">40%</span>
+                            </div>
+                            <input type="range" id="sliderTransport" min="0" max="100" value="40" oninput="updateMLSimulation()" class="w-full accent-emerald-600 cursor-pointer">
+                        </div>
+                    </div>
+
+                    <!-- Sağ: Proqnoz diaqramı -->
+                    <div class="lg:w-7/12 bg-slate-50 rounded-xl p-5 border border-slate-200 flex flex-col justify-between">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Proqnozlaşdırılan Məktəb Doluluğu (%)</span>
+                            <span id="mlRecommendationBadge" class="text-xs px-2.5 py-1 rounded-md bg-rose-100 text-rose-800 font-bold">Diqqət: Yüksək sıxlıq</span>
+                        </div>
+
+                        <div id="mlBarsContainer" class="space-y-4">
+                            <!-- JS ilə doldurulur -->
+                        </div>
+
+                        <div id="mlInsightText" class="mt-4 p-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-700 leading-relaxed">
+                            <!-- JS ilə doldurulur -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. HAZIR PYTHON KODU (SCIKIT-LEARN + MATPLOTLIB) -->
+        <section id="python-section" class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">🐍 Python Hesablama və Vizuallaşdırma Kodu</h2>
+                    <p class="text-sm text-slate-600 mt-1"><code class="font-mono text-sky-700 font-semibold">scikit-learn</code> və <code class="font-mono text-sky-700 font-semibold">matplotlib</code> kitabxanaları ilə tam işlək skript.</p>
+                </div>
+                <button onclick="copyPythonCode()" id="copyBtn" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition flex items-center gap-2">
+                    <span>📋 Python Kodunu Kopyala</span>
+                </button>
+            </div>
+
+            <div class="rounded-2xl bg-slate-900 text-slate-100 p-6 overflow-x-auto shadow-lg border border-slate-800">
+<pre id="pythonCodeBlock" class="font-mono text-xs sm:text-sm leading-relaxed">import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.metrics.pairwise import euclidean_distances, manhattan_distances, cosine_similarity
+
+# 1. Mingəçevir məktəblərinin Google Maps koordinatları (Enlik, Uzunluq)
+schools = {
+    "Məktəb №7 (Kənar)":  [40.774187, 47.049312],  # Dilarə Əliyeva küç. 24
+    "Məktəb №16 (Kənar)": [40.770313, 47.049563],  # Aydın Məmmədov küç. 170
+    "Məktəb №18 (Yaxın)": [40.773688, 47.021188],  # Yaşar Muradov küç. 62
+    "Məktəb №11 (Yaxın)": [40.773688, 47.022188],  # Yaşar Muradov küç. 54
+}
+
+names = list(schools.keys())
+coords = np.array(list(schools.values()))
+
+# 2. Scikit-learn ilə dərəcə əsaslı hesablamalar
+euc_deg = euclidean_distances(coords)
+man_deg = manhattan_distances(coords)
+cos_raw = cosine_similarity(coords)
+
+# 3. Metrə çevirmə (Mingəçevir enliyi ~40.77°N üçün) və mərkəzləşdirmə
+lat_to_m = 111050.0
+lon_to_m = 111320.0 * np.cos(np.radians(coords[:, 0].mean()))
+
+coords_m = np.column_stack([
+    (coords[:, 0] - coords[:, 0].mean()) * lat_to_m,
+    (coords[:, 1] - coords[:, 1].mean()) * lon_to_m
+])
+
+euc_m = euclidean_distances(coords_m)
+man_m = manhattan_distances(coords_m)
+cos_centered = cosine_similarity(coords_m)
+
+# 4. Bütün cütlüklərin nəticə cədvəli və ən yaxın / ən uzaq məktəblər
+pairs = []
+for i in range(len(names)):
+    for j in range(i + 1, len(names)):
+        pairs.append({
+            "Cütlük": f"{names[i]} <-> {names[j]}",
+            "Evklid (m)": round(euc_m[i, j], 1),
+            "Manhetten (m)": round(man_m[i, j], 1),
+            "Cosine (xam)": round(cos_raw[i, j], 7),
+            "Cosine (mərkəz)": round(cos_centered[i, j], 4)
+        })
+
+df = pd.DataFrame(pairs)
+print(df.to_string(index=False))
+print("\nƏn yaxın məktəblər:", df.loc[df["Evklid (m)"].idxmin()].to_dict())
+print("Ən uzaq məktəblər:", df.loc[df["Evklid (m)"].idxmax()].to_dict())</pre>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- AŞAĞI MƏLUMAT ZOLAĞI (FOOTER) -->
+    <footer class="border-t border-slate-200 bg-white py-6 mt-12 text-center text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-4">
+            Mingəçevir GIS & ML Analitika Portalı • Google Maps API və <span class="font-mono font-semibold text-slate-700">scikit-learn</span> əsasında hazırlanmışdır.
+        </div>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. MİNGƏÇEVİR MƏKTƏBLƏRİNİN VERİLƏNLƏR BAZASI
+        // =========================================================================
+        // ===== QARANLIQ / İŞIQLI MÖVZU =====
+        const GMAP_DARK = [
+            { elementType: "geometry", stylers: [{ color: "#1d2c2a" }] },
+            { elementType: "labels.text.fill", stylers: [{ color: "#8ec3b9" }] },
+            { elementType: "labels.text.stroke", stylers: [{ color: "#0b1110" }] },
+            { featureType: "road", elementType: "geometry", stylers: [{ color: "#304a47" }] },
+            { featureType: "water", elementType: "geometry", stylers: [{ color: "#0b1d2a" }] },
+            { featureType: "poi", stylers: [{ visibility: "off" }] }
+        ];
+        const ICON_SUN = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" stroke-width="2"/><path stroke-linecap="round" stroke-width="2" d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+        const ICON_MOON = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>';
+        function isDark() { return document.documentElement.classList.contains("dark"); }
+        function applyTheme(theme, persist) {
+            document.documentElement.classList.toggle("dark", theme === "dark");
+            if (persist) { try { localStorage.setItem("theme", theme); } catch (e) {} }
+            const btn = document.getElementById("themeToggle");
+            if (btn) btn.innerHTML = theme === "dark" ? ICON_SUN : ICON_MOON;
+            if (typeof gMap !== "undefined" && gMap) gMap.setOptions({ styles: theme === "dark" ? GMAP_DARK : null });
+            const a = document.getElementById("schoolASelect"), b = document.getElementById("schoolBSelect");
+            if (a && b && typeof drawVectorCanvas === "function") drawVectorCanvas(parseInt(a.value), parseInt(b.value));
+        }
+        function toggleTheme() { applyTheme(isDark() ? "light" : "dark", true); }
+
+        const schools = [
+            {
+                id: 0,
+                shortName: "№7",
+                name: "Məktəb №7 (Kənar)",
+                fullName: "7 saylı tam orta məktəb",
+                type: "kənar",
+                address: "Dilarə Əliyeva küç. 24 (Q2FX+MP6)",
+                lat: 40.774187,
+                lon: 47.049312,
+                color: "#e11d48" // rose-600
+            },
+            {
+                id: 1,
+                shortName: "№16",
+                name: "Məktəb №16 (Kənar)",
+                fullName: "16 saylı tam orta məktəb",
+                type: "kənar",
+                address: "Aydın Məmmədov küç. 170 (Q2CX+4R5)",
+                lat: 40.770313,
+                lon: 47.049563,
+                color: "#be123c" // rose-700
+            },
+            {
+                id: 2,
+                shortName: "№18",
+                name: "Məktəb №18 (Yaxın)",
+                fullName: "18 saylı tam orta məktəb",
+                type: "yaxın",
+                address: "Yaşar Muradov küç. 62 (Q2FC+FF4)",
+                lat: 40.773688,
+                lon: 47.021188,
+                color: "#0284c7" // sky-600
+            },
+            {
+                id: 3,
+                shortName: "№11",
+                name: "Məktəb №11 (Yaxın)",
+                fullName: "11 saylı tam orta məktəb",
+                type: "yaxın",
+                address: "Yaşar Muradov küç. 54 (Q2FC+FVM)",
+                lat: 40.773688,
+                lon: 47.022188,
+                color: "#0369a1" // sky-700
+            }
+        ];
+
+        // Mingəçevir enliyi (~40.77°N) üçün metr çevirmə əmsalları
+        const meanLat = schools.reduce((sum, s) => sum + s.lat, 0) / schools.length;
+        const meanLon = schools.reduce((sum, s) => sum + s.lon, 0) / schools.length;
+        const LAT_TO_M = 111050.0;
+        const LON_TO_M = 111320.0 * Math.cos(meanLat * Math.PI / 180);
+
+        schools.forEach(s => {
+            s.dx = (s.lon - meanLon) * LON_TO_M; // Şərq-Qərb (X)
+            s.dy = (s.lat - meanLat) * LAT_TO_M; // Şimal-Cənub (Y)
+        });
+
+        // İki məktəb arasındakı bütün metrikaların hesablanması
+        function calculateMetrics(sA, sB) {
+            if (sA.id === sB.id) {
+                return {
+                    euclidDeg: 0, manhatDeg: 0,
+                    euclidM: 0, manhatM: 0,
+                    dxM: 0, dyM: 0,
+                    cosRaw: 1.0, cosCentered: 1.0, angleDeg: 0
+                };
+            }
+            const dLatDeg = Math.abs(sA.lat - sB.lat);
+            const dLonDeg = Math.abs(sA.lon - sB.lon);
+            const euclidDeg = Math.sqrt(dLatDeg ** 2 + dLonDeg ** 2);
+            const manhatDeg = dLatDeg + dLonDeg;
+
+            const dxM = Math.abs(sA.dx - sB.dx);
+            const dyM = Math.abs(sA.dy - sB.dy);
+            const euclidM = Math.sqrt(dxM ** 2 + dyM ** 2);
+            const manhatM = dxM + dyM;
+
+            // Xam koordinatlar üzrə Kosinus oxşarlığı
+            const dotRaw = sA.lat * sB.lat + sA.lon * sB.lon;
+            const normARaw = Math.sqrt(sA.lat ** 2 + sA.lon ** 2);
+            const normBRaw = Math.sqrt(sB.lat ** 2 + sB.lon ** 2);
+            const cosRaw = dotRaw / (normARaw * normBRaw);
+
+            // Mərkəzləşdirilmiş koordinatlar üzrə Kosinus oxşarlığı
+            const dotCent = sA.dx * sB.dx + sA.dy * sB.dy;
+            const normACent = Math.sqrt(sA.dx ** 2 + sA.dy ** 2);
+            const normBCent = Math.sqrt(sB.dx ** 2 + sB.dy ** 2);
+            let cosCentered = dotCent / (normACent * normBCent);
+            cosCentered = Math.max(-1, Math.min(1, cosCentered));
+            const angleDeg = Math.acos(cosCentered) * (180 / Math.PI);
+
+            return { euclidDeg, manhatDeg, euclidM, manhatM, dxM, dyM, cosRaw, cosCentered, angleDeg };
+        }
+
+        // =========================================================================
+        // 2. GOOGLE MAPS API İNTEQRASİYASI (VƏ EHTİYAT XƏRİTƏ MEXANİZMİ)
+        // =========================================================================
+        let gMap = null;
+        let gEuclidLine = null;
+        let gManhattanLine = null;
+        let gInfoWindow = null;
+        let usingFallbackMap = false;
+
+        // Ehtiyat Leaflet dəyişənləri
+        let lMap = null;
+        let lEuclidLine = null;
+        let lManhattanLine = null;
+
+        // Google Maps API autentifikasiya/domen xətası olarsa avtomatik ehtiyat xəritəyə keçid
+        window.gm_authFailure = function() {
+            console.warn("Google Maps API domen/açar məhdudiyyəti aşkarlandı, ehtiyat xəritə işə salınır.");
+            activateFallbackMap();
+        };
+
+        window.initMap = function() {
+            try {
+                const mapEl = document.getElementById("googleMap");
+                gMap = new google.maps.Map(mapEl, {
+                    center: { lat: meanLat, lng: meanLon },
+                    zoom: 14,
+                    mapTypeId: "roadmap",
+                    mapTypeControl: true,
+                    mapTypeControlOptions: {
+                        style: google.maps.MapTypeControlStyle.HORIZONTAL_BAR,
+                        position: google.maps.ControlPosition.TOP_RIGHT
+                    },
+                    streetViewControl: false,
+                    fullscreenControl: true,
+                    styles: isDark() ? GMAP_DARK : null
+                });
+
+                gInfoWindow = new google.maps.InfoWindow();
+
+                // Həndəsi mərkəz markeri (0,0)
+                const centerMarker = new google.maps.Marker({
+                    position: { lat: meanLat, lng: meanLon },
+                    map: gMap,
+                    title: "Şəhər Həndəsi Mərkəzi (0,0)",
+                    icon: {
+                        path: google.maps.SymbolPath.CIRCLE,
+                        scale: 7,
+                        fillColor: "#9333ea",
+                        fillOpacity: 1,
+                        strokeColor: "#ffffff",
+                        strokeWeight: 2
+                    }
+                });
+
+                centerMarker.addListener("click", () => {
+                    gInfoWindow.setContent(`
+                        <div style="font-family:Inter,sans-serif;padding:4px;color:#0f172a;">
+                            <div style="font-weight:800;font-size:13px;color:#7e22ce;">Həndəsi Mərkəz (0, 0)</div>
+                            <div style="font-size:11px;color:#475569;margin-top:2px;">Enlik: ${meanLat.toFixed(6)}°N<br>Uzunluq: ${meanLon.toFixed(6)}°E</div>
+                            <div style="font-size:11px;margin-top:4px;">Kosinus oxşarlığı vektorları bu nöqtədən hesablanır.</div>
+                        </div>
+                    `);
+                    gInfoWindow.open(gMap, centerMarker);
+                });
+
+                // 4 məktəbin markerləri
+                schools.forEach(s => {
+                    const marker = new google.maps.Marker({
+                        position: { lat: s.lat, lng: s.lon },
+                        map: gMap,
+                        title: s.fullName,
+                        label: {
+                            text: s.shortName,
+                            color: "#ffffff",
+                            fontWeight: "bold",
+                            fontSize: "12px"
+                        },
+                        icon: {
+                            path: google.maps.SymbolPath.CIRCLE,
+                            scale: 18,
+                            fillColor: s.color,
+                            fillOpacity: 1,
+                            strokeColor: "#ffffff",
+                            strokeWeight: 3
+                        }
+                    });
+
+                    marker.addListener("click", () => {
+                        gInfoWindow.setContent(`
+                            <div style="font-family:Inter,sans-serif;padding:4px;color:#0f172a;min-width:200px;">
+                                <div style="font-weight:800;font-size:14px;">${s.fullName}</div>
+                                <div style="display:inline-block;margin:3px 0;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;background:${s.type === 'kənar' ? '#ffe4e6' : '#e0f2fe'};color:${s.type === 'kənar' ? '#be123c' : '#0369a1'};">
+                                    ${s.type === 'kənar' ? 'Kənar məktəb' : 'Yaxın məktəb'}
+                                </div>
+                                <div style="font-size:12px;color:#334155;margin-top:2px;">📍 ${s.address}</div>
+                                <div style="font-family:monospace;font-size:11px;background:#f1f5f9;padding:5px;border-radius:6px;margin-top:5px;">
+                                    Lat: ${s.lat.toFixed(6)}° N<br>Lon: ${s.lon.toFixed(6)}° E
+                                </div>
+                                <button onclick="setAsPointA(${s.id})" style="margin-top:7px;width:100%;background:#0284c7;color:#fff;border:none;padding:6px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;">
+                                    1-ci Məktəb (A) kimi seç
+                                </button>
+                            </div>
+                        `);
+                        gInfoWindow.open(gMap, marker);
+                    });
+                });
+
+                updatePairFromSelects();
+            } catch (err) {
+                activateFallbackMap();
+            }
+        };
+
+        function activateFallbackMap() {
+            if (usingFallbackMap) return;
+            usingFallbackMap = true;
+            document.getElementById("googleMap").classList.add("hidden");
+            document.getElementById("fallbackMap").classList.remove("hidden");
+
+            const badge = document.getElementById("mapEngineBadge");
+            badge.className = "text-xs font-semibold px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-200";
+            badge.textContent = "İnteraktiv Xəritə Rejimi";
+
+            lMap = L.map("fallbackMap", { center: [meanLat, meanLon], zoom: 14 });
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                attribution: "&copy; OpenStreetMap"
+            }).addTo(lMap);
+
+            schools.forEach(s => {
+                const icon = L.divIcon({
+                    className: "",
+                    html: `<div class="custom-leaflet-pin" style="width:34px;height:34px;background:${s.color};">${s.shortName}</div>`,
+                    iconSize: [34, 34],
+                    iconAnchor: [17, 17]
+                });
+                L.marker([s.lat, s.lon], { icon }).addTo(lMap)
+                    .bindPopup(`<b>${s.fullName}</b><br>${s.address}<br>Lat: ${s.lat}, Lon: ${s.lon}`);
+            });
+
+            updatePairFromSelects();
+        }
+
+        function setAsPointA(id) {
+            const selA = document.getElementById("schoolASelect");
+            const selB = document.getElementById("schoolBSelect");
+            if (parseInt(selB.value) === id) {
+                selB.value = selA.value;
+            }
+            selA.value = id;
+            updatePairFromSelects();
+            if (gInfoWindow) gInfoWindow.close();
+        }
+
+        function selectPresetPair(idA, idB) {
+            document.getElementById("schoolASelect").value = idA;
+            document.getElementById("schoolBSelect").value = idB;
+            updatePairFromSelects();
+            document.getElementById("map-section").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        // =========================================================================
+        // 3. SEÇİLMİŞ CÜTLÜYÜN YENİLƏNMƏSİ VƏ XƏRİTƏDƏ ÇƏKİLMƏSİ
+        // =========================================================================
+        function updatePairFromSelects() {
+            const idA = parseInt(document.getElementById("schoolASelect").value);
+            const idB = parseInt(document.getElementById("schoolBSelect").value);
+            const sA = schools[idA];
+            const sB = schools[idB];
+
+            const m = calculateMetrics(sA, sB);
+
+            // Koordinat və Δ fərq qutusu
+            document.getElementById("pairCoordsBox").innerHTML = `
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Nöqtə A (${sA.shortName}):</span>
+                    <span class="font-bold text-slate-900">${sA.lat.toFixed(6)}°N, ${sA.lon.toFixed(6)}°E</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Nöqtə B (${sB.shortName}):</span>
+                    <span class="font-bold text-slate-900">${sB.lat.toFixed(6)}°N, ${sB.lon.toFixed(6)}°E</span>
+                </div>
+                <div class="pt-1.5 mt-1.5 border-t border-slate-200 flex justify-between text-[11px] text-slate-600">
+                    <span>Şimal-Cənub (|Δy|): <strong>${m.dyM.toFixed(1)} m</strong></span>
+                    <span>Şərq-Qərb (|Δx|): <strong>${m.dxM.toFixed(1)} m</strong></span>
+                </div>
+            `;
+
+            document.getElementById("resEuclidDeg").textContent = `${m.euclidDeg.toFixed(6)}°`;
+            document.getElementById("resEuclidMeters").textContent = `${m.euclidM.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} m`;
+
+            document.getElementById("resManhatDeg").textContent = `${m.manhatDeg.toFixed(6)}°`;
+            document.getElementById("resManhatMeters").textContent = `${m.manhatM.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} m`;
+
+            document.getElementById("resCosRaw").textContent = `xam: ${m.cosRaw.toFixed(7)}`;
+            document.getElementById("resCosCentered").textContent = (m.cosCentered >= 0 ? "+" : "") + m.cosCentered.toFixed(4);
+            document.getElementById("resCosAngle").textContent = `Mərkəzdən bucaq: ${m.angleDeg.toFixed(1)}°`;
+
+            // Sadə dildə izah
+            const explBox = document.getElementById("plainExplanationBox");
+            if (idA === idB) {
+                explBox.innerHTML = `<strong>İzah:</strong> Eyni məktəbi seçmisiniz. Məsafə 0 metr, oxşarlıq isə 1.0000-dir.`;
+            } else {
+                const diff = (m.manhatM - m.euclidM).toFixed(1);
+                const dirText = m.cosCentered > 0.5
+                    ? "şəhər mərkəzindən <strong>eyni istiqamət sektorunda</strong> yerləşir"
+                    : "şəhər mərkəzindən <strong>əks tərəflərdə</strong> yerləşir";
+                explBox.innerHTML = `<strong>💡 Bu nə deməkdir?</strong> <strong>${sA.shortName}</strong> və <strong>${sB.shortName}</strong> məktəbləri arasında birbaşa məsafə <strong>${m.euclidM.toFixed(1)} m</strong>, küçələr üzrə yol isə <strong>${diff} m</strong> daha uzundur (<strong>${m.manhatM.toFixed(1)} m</strong>). Hər iki məktəb ${dirText}.`;
+            }
+
+            // Google Maps xətlərinin yenilənməsi
+            if (!usingFallbackMap && gMap) {
+                if (gEuclidLine) gEuclidLine.setMap(null);
+                if (gManhattanLine) gManhattanLine.setMap(null);
+
+                if (idA !== idB) {
+                    const pA = { lat: sA.lat, lng: sA.lon };
+                    const pB = { lat: sB.lat, lng: sB.lon };
+                    const pCorner = { lat: sB.lat, lng: sA.lon };
+
+                    // Yaşıl düz xətt (Evklid)
+                    gEuclidLine = new google.maps.Polyline({
+                        path: [pA, pB],
+                        geodesic: true,
+                        strokeColor: "#10b981",
+                        strokeOpacity: 0.95,
+                        strokeWeight: 4,
+                        map: gMap
+                    });
+
+                    // Narıncı qırıq L-xətt (Manhetten)
+                    gManhattanLine = new google.maps.Polyline({
+                        path: [pA, pCorner, pB],
+                        geodesic: false,
+                        strokeColor: "#f59e0b",
+                        strokeOpacity: 0,
+                        icons: [{
+                            icon: { path: "M 0,-1 0,1", strokeOpacity: 1, scale: 3.5, strokeColor: "#d97706" },
+                            offset: "0",
+                            repeat: "14px"
+                        }],
+                        map: gMap
+                    });
+
+                    const bounds = new google.maps.LatLngBounds();
+                    bounds.extend(pA);
+                    bounds.extend(pB);
+                    gMap.fitBounds(bounds, { top: 60, bottom: 60, left: 60, right: 60 });
+                }
+            } else if (usingFallbackMap && lMap) {
+                if (lEuclidLine) lMap.removeLayer(lEuclidLine);
+                if (lManhattanLine) lMap.removeLayer(lManhattanLine);
+                if (idA !== idB) {
+                    lEuclidLine = L.polyline([[sA.lat, sA.lon], [sB.lat, sB.lon]], { color: "#10b981", weight: 4 }).addTo(lMap);
+                    lManhattanLine = L.polyline([[sA.lat, sA.lon], [sB.lat, sA.lon], [sB.lat, sB.lon]], { color: "#d97706", weight: 3, dashArray: "8,8" }).addTo(lMap);
+                    lMap.fitBounds(L.latLngBounds([[sA.lat, sA.lon], [sB.lat, sB.lon]]), { padding: [60, 60] });
+                }
+            }
+
+            drawVectorCanvas(idA, idB);
+        }
+
+        // =========================================================================
+        // 4. KOSİNUS OXŞARLIĞI VEKTOR QRAFİKİ (CANVAS)
+        // =========================================================================
+        function drawVectorCanvas(highlightA = 1, highlightB = 2) {
+            const canvas = document.getElementById("vectorCanvas");
+            const ctx = canvas.getContext("2d");
+            const w = canvas.width;
+            const h = canvas.height;
+            const cx = w / 2;
+            const cy = h / 2;
+            const dark = isDark();
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Fon toru
+            ctx.strokeStyle = dark ? "#1e2d2a" : "#e2e8f0";
+            ctx.lineWidth = 1;
+            for (let x = 30; x < w; x += 30) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = 30; y < h; y += 30) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+
+            // Əsas oxlar
+            ctx.strokeStyle = "#94a3b8";
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Ox adları
+            ctx.fillStyle = "#64748b";
+            ctx.font = "600 10px Inter, sans-serif";
+            ctx.fillText("Qərb (-ΔX)", 8, cy - 6);
+            ctx.fillText("Şərq (+ΔX)", w - 58, cy - 6);
+            ctx.fillText("Şimal (+ΔY)", cx + 6, 14);
+            ctx.fillText("Cənub (-ΔY)", cx + 6, h - 8);
+
+            const scaleX = 0.13;
+            const scaleY = 0.32;
+
+            schools.forEach(s => {
+                const vx = cx + s.dx * scaleX;
+                const vy = cy - s.dy * scaleY;
+                const isSelected = (s.id === highlightA || s.id === highlightB);
+
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(vx, vy);
+                ctx.strokeStyle = s.color;
+                ctx.lineWidth = isSelected ? 3.5 : 1.8;
+                ctx.globalAlpha = isSelected ? 1.0 : 0.4;
+                ctx.stroke();
+
+                // Ox ucu
+                const angle = Math.atan2(vy - cy, vx - cx);
+                const headLen = isSelected ? 10 : 7;
+                ctx.beginPath();
+                ctx.moveTo(vx, vy);
+                ctx.lineTo(vx - headLen * Math.cos(angle - Math.PI / 6), vy - headLen * Math.sin(angle - Math.PI / 6));
+                ctx.lineTo(vx - headLen * Math.cos(angle + Math.PI / 6), vy - headLen * Math.sin(angle + Math.PI / 6));
+                ctx.closePath();
+                ctx.fillStyle = s.color;
+                ctx.fill();
+
+                // Məktəb etiketi
+                ctx.font = isSelected ? "800 12px Inter, sans-serif" : "600 11px Inter, sans-serif";
+                ctx.fillStyle = isSelected ? (dark ? "#f1f5f9" : "#0f172a") : "#64748b";
+                let labelX = vx + (s.dx > 0 ? 8 : -34);
+                let labelY = vy + (s.dy > 0 ? -8 : 16);
+                if (s.id === 3) labelY -= 12;
+                if (s.id === 2) labelY += 14;
+                ctx.fillText(s.shortName, labelX, labelY);
+                ctx.globalAlpha = 1.0;
+            });
+
+            // Mərkəz nöqtəsi
+            ctx.beginPath();
+            ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = "#9333ea";
+            ctx.fill();
+        }
+
+        // =========================================================================
+        // 5. 4x4 İSTİLİK XƏRİTƏLƏRİ VƏ CƏDVƏL
+        // =========================================================================
+        function buildMatricesAndTable() {
+            const container = document.getElementById("heatmapsContainer");
+            const configs = [
+                {
+                    title: "Evklid Məsafəsi (metr)",
+                    subtitle: "Birbaşa hava xətti üzrə",
+                    key: "euclidM",
+                    format: v => v.toFixed(1),
+                    getBg: v => {
+                        if (v === 0) return "bg-slate-100 text-slate-400";
+                        if (v < 100) return "bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold";
+                        if (v < 500) return "bg-emerald-50 text-emerald-800 font-semibold";
+                        return "bg-rose-100 text-rose-900 font-semibold";
+                    }
+                },
+                {
+                    title: "Manhetten Məsafəsi (metr)",
+                    subtitle: "Şəhər küçə toru üzrə (|Δx| + |Δy|)",
+                    key: "manhatM",
+                    format: v => v.toFixed(1),
+                    getBg: v => {
+                        if (v === 0) return "bg-slate-100 text-slate-400";
+                        if (v < 100) return "bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold";
+                        if (v < 500) return "bg-amber-50 text-amber-800 font-semibold";
+                        return "bg-amber-100 text-amber-900 font-semibold";
+                    }
+                },
+                {
+                    title: "Kosinus Oxşarlığı",
+                    subtitle: "Mərkəzləşdirilmiş vektorlar [-1 .. +1]",
+                    key: "cosCentered",
+                    format: v => (v > 0 && v < 1 ? "+" : "") + v.toFixed(3),
+                    getBg: v => {
+                        if (v > 0.9) return "bg-sky-100 text-sky-900 font-bold";
+                        return "bg-purple-100 text-purple-900 font-bold";
+                    }
+                }
+            ];
+
+            container.innerHTML = configs.map(cfg => {
+                let rowsHtml = "";
+                for (let i = 0; i < 4; i++) {
+                    rowsHtml += `<tr>
+                        <td class="p-2 font-extrabold text-xs text-slate-700">${schools[i].shortName}</td>`;
+                    for (let j = 0; j < 4; j++) {
+                        const m = calculateMetrics(schools[i], schools[j]);
+                        const val = m[cfg.key];
+                        rowsHtml += `
+                            <td onclick="selectPresetPair(${i}, ${j})" class="p-2 text-center font-mono text-xs rounded-lg cursor-pointer hover:ring-2 hover:ring-slate-900/30 transition ${cfg.getBg(val)}">
+                                ${cfg.format(val)}
+                            </td>`;
+                    }
+                    rowsHtml += `</tr>`;
+                }
+
+                return `
+                    <div class="card-surface rounded-2xl p-5">
+                        <h3 class="font-extrabold text-slate-900 text-sm">${cfg.title}</h3>
+                        <p class="text-xs text-slate-500 mb-4">${cfg.subtitle}</p>
+                        <table class="w-full border-separate border-spacing-1">
+                            <thead>
+                                <tr>
+                                    <th class="p-1 text-xs"></th>
+                                    ${schools.map(s => `<th class="p-1 text-xs font-extrabold text-slate-700">${s.shortName}</th>`).join("")}
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </div>
+                `;
+            }).join("");
+
+            // Bütün 6 unikal cütlüyün cədvəli
+            const tbody = document.getElementById("pairsTableBody");
+            const pairsList = [];
+            for (let i = 0; i < 4; i++) {
+                for (let j = i + 1; j < 4; j++) {
+                    pairsList.push({ sA: schools[i], sB: schools[j], m: calculateMetrics(schools[i], schools[j]) });
+                }
+            }
+            pairsList.sort((a, b) => a.m.euclidM - b.m.euclidM);
+
+            tbody.innerHTML = pairsList.map((item, idx) => {
+                const { sA, sB, m } = item;
+                const diff = m.manhatM - m.euclidM;
+                let badge = `<span class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700">Rayonlararası</span>`;
+                if (idx === 0) badge = `<span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800">⚡ Ən yaxın (Yaxın)</span>`;
+                if (idx === 1) badge = `<span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-rose-100 text-rose-800">🏘️ Kənar cütlük (Kənar)</span>`;
+                if (idx === pairsList.length - 1) badge = `<span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-100 text-amber-800">📏 Ən uzaq</span>`;
+
+                return `
+                    <tr onclick="selectPresetPair(${sA.id}, ${sB.id})" class="hover:bg-sky-50/70 cursor-pointer transition">
+                        <td class="py-3.5 px-4 font-extrabold text-slate-900">${sA.shortName} ↔ ${sB.shortName}</td>
+                        <td class="py-3.5 px-4">${badge}</td>
+                        <td class="py-3.5 px-4 font-mono text-emerald-700 font-bold">${m.euclidM.toFixed(1)} m</td>
+                        <td class="py-3.5 px-4 font-mono text-amber-700 font-semibold">${m.manhatM.toFixed(1)} m</td>
+                        <td class="py-3.5 px-4 font-mono text-slate-500">+${diff.toFixed(1)} m</td>
+                        <td class="py-3.5 px-4 font-mono ${m.cosCentered > 0 ? "text-sky-700" : "text-purple-700"} font-bold">
+                            ${(m.cosCentered > 0 ? "+" : "") + m.cosCentered.toFixed(4)}
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-slate-500 text-xs">${m.cosRaw.toFixed(7)}</td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        // =========================================================================
+        // 6. ML PROQNOZ SİMULYATORU
+        // =========================================================================
+        function updateMLSimulation() {
+            const densityCenter = parseInt(document.getElementById("sliderDensityCenter").value);
+            const densityEdge = parseInt(document.getElementById("sliderDensityEdge").value);
+            const transport = parseInt(document.getElementById("sliderTransport").value);
+
+            document.getElementById("valDensityCenter").textContent = densityCenter + "%";
+            document.getElementById("valDensityEdge").textContent = densityEdge + "%";
+            document.getElementById("valTransport").textContent = transport + "%";
+
+            const shiftFactor = (transport - 40) * 0.22;
+
+            const predictions = [
+                { school: schools[0], load: Math.round(55 + densityEdge * 0.55 + shiftFactor * 0.8) },
+                { school: schools[1], load: Math.round(52 + densityEdge * 0.58 + shiftFactor * 0.9) },
+                { school: schools[2], load: Math.round(62 + densityCenter * 0.62 - shiftFactor) },
+                { school: schools[3], load: Math.round(60 + densityCenter * 0.60 - shiftFactor) }
+            ];
+
+            const barsContainer = document.getElementById("mlBarsContainer");
+            let overloadedCount = 0;
+
+            barsContainer.innerHTML = predictions.map(p => {
+                const val = Math.max(35, Math.min(135, p.load));
+                if (val > 100) overloadedCount++;
+
+                let barColor = "bg-emerald-500";
+                let statusText = "Optimal tutum";
+                if (val > 105) {
+                    barColor = "bg-rose-500";
+                    statusText = "Həddindən artıq sıxlıq (2 növbə)";
+                } else if (val > 90) {
+                    barColor = "bg-amber-500";
+                    statusText = "Yüksək doluluq";
+                }
+
+                const widthPct = Math.min(100, (val / 130) * 100);
+
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-bold text-slate-900">${p.school.name} <span class="text-slate-500 font-normal">(${p.school.address.split("(")[0].trim()})</span></span>
+                            <span class="font-mono font-extrabold ${val > 100 ? "text-rose-600" : "text-slate-800"}">${val}% <span class="text-[11px] font-medium text-slate-500">• ${statusText}</span></span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="h-full ${barColor} transition-all duration-300 rounded-full" style="width: ${widthPct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            const badge = document.getElementById("mlRecommendationBadge");
+            const insight = document.getElementById("mlInsightText");
+
+            if (overloadedCount >= 2) {
+                badge.className = "text-xs px-2.5 py-1 rounded-md bg-rose-100 text-rose-800 font-bold";
+                badge.textContent = `Diqqət: ${overloadedCount} məktəbdə sıxlıq >100%`;
+                insight.innerHTML = `<strong>ML Modelinin Nəticəsi:</strong> <strong>Məktəb №18 və №11</strong> bir-birindən cəmi <strong>84.3 m</strong> məsafədə yerləşdiyi üçün mərkəzi küçələrin şagird yükü bu iki məktəbdə toplanır. Nəqliyyat marşrutlarını kənar məktəblərə (№7 və №16 — ~2.4 km) yönəltmək tövsiyə olunur.`;
+            } else {
+                badge.className = "text-xs px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 font-bold";
+                badge.textContent = "Balanslı paylanma təmin olunub";
+                insight.innerHTML = `<strong>ML Modelinin Nəticəsi:</strong> Mərkəzi klaster (№18, №11) və kənar məktəblər (№7, №16) arasında şagird axını layihə tutumuna uyğun balanslaşdırılıb.`;
+            }
+        }
+
+        // =========================================================================
+        // 7. PYTHON KODUNU KOPYALAMA FUNKSİYASI
+        // =========================================================================
+        function copyPythonCode() {
+            const codeText = document.getElementById("pythonCodeBlock").innerText;
+            const textarea = document.createElement("textarea");
+            textarea.value = codeText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand("copy");
+            document.body.removeChild(textarea);
+
+            const btn = document.getElementById("copyBtn");
+            btn.innerHTML = "<span>✅ Kod Kopyalandı!</span>";
+            setTimeout(() => {
+                btn.innerHTML = "<span>📋 Python Kodunu Kopyala</span>";
+            }, 2200);
+        }
+
+        // Səhifə yükləndikdə cədvəlləri və simulyatoru işə salırıq
+        window.addEventListener("DOMContentLoaded", () => {
+            buildMatricesAndTable();
+            updatePairFromSelects();
+            updateMLSimulation();
+            applyTheme(isDark() ? "dark" : "light", false);
+
+            // Əgər 4 saniyə ərzində Google Maps API yüklənməzsə, ehtiyat xəritəni aktivləşdir
+            setTimeout(() => {
+                if (!gMap && !usingFallbackMap) {
+                    activateFallbackMap();
+                }
+            }, 4000);
+        });
+    </script>
+
+    <!-- Rəsmi Google Maps JavaScript API (Təqdim edilən API açarı ilə) -->
+    <script async defer
+        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBYjOy1_dZD9I_IbAsao6O637kBX8Zuq0M&callback=initMap&language=az"
+        onerror="activateFallbackMap()">
+    </script>
+</body>
+</html>
